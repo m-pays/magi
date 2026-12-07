@@ -1,9 +1,9 @@
 TEMPLATE = app
-TARGET = m-wallet
-macx:TARGET = "m-wallet"
-VERSION = 1.4.0
+TARGET = magi-qt
+macx:TARGET = "Magi-Qt"
+VERSION = 1.5.0
 INCLUDEPATH += src src/json src/qt
-DEFINES += QT_GUI BOOST_THREAD_USE_LIB BOOST_SPIRIT_THREADSAFE
+DEFINES += QT_GUI BOOST_THREAD_USE_LIB BOOST_SPIRIT_THREADSAFE BOOST_BIND_GLOBAL_PLACEHOLDERS
 CONFIG += no_include_pwd
 CONFIG += thread
 CONFIG += static
@@ -163,6 +163,9 @@ equals(QMAKE_XCPUARCH, armv7l) {
 else:equals(QMAKE_XCPUARCH, armv6l) {
     message(Building without SSE2 support)
 }
+else:equals(QMAKE_XCPUARCH, aarch64) {
+    message(Building without SSE2 support)
+}
 else {
     message(Building with SSE2 support)
     QMAKE_CXXFLAGS += -msse2
@@ -199,7 +202,6 @@ HEADERS += \
     src/scrypt_mine.h \
     src/pbkdf2.h \
     src/serialize.h \
-    src/strlcpy.h \
     src/main.h \
     src/net.h \
     src/key.h \
@@ -362,7 +364,7 @@ SOURCES += src/qt/test/test_main.cpp \
 HEADERS += src/qt/test/uritests.h
 DEPENDPATH += src/qt/test
 QT += testlib
-TARGET = m-wallet_test
+TARGET = magi-qt_test
 DEFINES += BITCOIN_QT_TEST
 }
 
@@ -449,6 +451,12 @@ macx:OBJECTIVE_SOURCES += src/qt/macdockiconhandler.mm src/qt/macnotificationhan
 macx:LIBS += -framework Foundation -framework ApplicationServices -framework AppKit -framework CoreServices
 macx:DEFINES += MAC_OSX MSG_NOSIGNAL=0
 macx:ICON = src/qt/res/icons/magi.icns
+macx:QMAKE_INFO_PLIST = share/qt/Info.plist
+macx {
+    APP_DISPLAY_NAME.files = share/qt/Base.lproj/InfoPlist.strings
+    APP_DISPLAY_NAME.path = Contents/Resources/Base.lproj
+    QMAKE_BUNDLE_DATA += APP_DISPLAY_NAME
+}
 macx:QMAKE_CFLAGS_THREAD += -pthread
 macx:QMAKE_LFLAGS_THREAD += -pthread
 macx:QMAKE_CXXFLAGS_THREAD += -pthread
@@ -460,7 +468,12 @@ LIBS += -lssl -lgmp -lcrypto -ldb_cxx$$BDB_LIB_SUFFIX
 LIBS += $$OPT_LIBS
 # -lgdi32 has to happen after -lcrypto (see  #681)
 windows:LIBS += -lws2_32 -lshlwapi -lmswsock -lole32 -loleaut32 -luuid -lgdi32
-LIBS += -lboost_system$$BOOST_LIB_SUFFIX -lboost_filesystem$$BOOST_LIB_SUFFIX -lboost_program_options$$BOOST_LIB_SUFFIX -lboost_thread$$BOOST_THREAD_LIB_SUFFIX
+# qmake "BOOST_SYSTEM_LIB=-" skips it when Boost.System is header-only.
+!equals(BOOST_SYSTEM_LIB, -) {
+    isEmpty(BOOST_SYSTEM_LIB): BOOST_SYSTEM_LIB = boost_system
+    LIBS += -l$$BOOST_SYSTEM_LIB$$BOOST_LIB_SUFFIX
+}
+LIBS += -lboost_filesystem$$BOOST_LIB_SUFFIX -lboost_program_options$$BOOST_LIB_SUFFIX -lboost_thread$$BOOST_THREAD_LIB_SUFFIX -lboost_chrono$$BOOST_LIB_SUFFIX
 windows:LIBS += -lboost_chrono$$BOOST_LIB_SUFFIX
 
 contains(RELEASE, 1) {

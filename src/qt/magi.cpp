@@ -11,6 +11,8 @@
 #include "init.h"
 #include "ui_interface.h"
 #include "qtipcserver.h"
+#include "clientversion.h"
+#include "version.h"
 
 #include <QApplication>
 #include <QMessageBox>
@@ -18,6 +20,7 @@
 #include <QLocale>
 #include <QTranslator>
 #include <QSplashScreen>
+#include <QPainter>
 #include <QLibraryInfo>
 
 #if defined(BITCOIN_NEED_QT_PLUGINS) && !defined(_BITCOIN_QT_PLUGINS_INCLUDED)
@@ -34,6 +37,64 @@ Q_IMPORT_PLUGIN(qtaccessiblewidgets)
 // Need a global reference for the notifications to find the GUI
 static BitcoinGUI *guiref;
 static QSplashScreen *splashref;
+
+// Background art is images/splash.png. The name, version and copyright are
+// drawn here, from clientversion.h, so a release does not need a new image.
+static QPixmap CreateSplashPixmap()
+{
+    QPixmap pixmap(":/images/splash");
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::TextAntialiasing);
+
+    const int right = pixmap.width() - 20;
+    const int maxTitleWidth = 230;
+    const QString magiText = "Magi";
+    const QString coreText = " Core";
+    const QColor grey(100, 100, 100);
+
+    QFont font = QApplication::font();
+    int titleSize = 34;
+    font.setPixelSize(titleSize);
+    painter.setFont(font);
+    while (titleSize > 16 && painter.fontMetrics().width(magiText + coreText) > maxTitleWidth)
+    {
+        titleSize--;
+        font.setPixelSize(titleSize);
+        painter.setFont(font);
+    }
+
+    const int titleBaseline = 78;
+    const int titleX = right - painter.fontMetrics().width(magiText + coreText);
+    painter.setPen(QColor(76, 217, 100));
+    painter.drawText(titleX, titleBaseline, magiText);
+    painter.setPen(grey);
+    painter.drawText(titleX + painter.fontMetrics().width(magiText), titleBaseline, coreText);
+
+    font.setPixelSize(15);
+    painter.setFont(font);
+    const QString versionText = QObject::tr("version %1").arg(QString::fromStdString(FormatFullVersion()));
+    painter.drawText(QRect(0, titleBaseline + 8, right, 24), Qt::AlignRight | Qt::AlignVCenter, versionText);
+
+    font.setPixelSize(11);
+    painter.setFont(font);
+    const QString copyrightText = QString::fromUtf8(
+        "\xc2\xA9 2009-2012 The Bitcoin Core Developers\n"
+        "\xc2\xA9 2012-2014 The PPCoin Developers\n"
+        "\xc2\xA9 2014-%1 The Magi Core Developers").arg(COPYRIGHT_YEAR);
+    painter.drawText(QRect(0, 168, right, 70), Qt::AlignRight | Qt::AlignTop, copyrightText);
+
+    // fTestNet is set later, in AppInit2. -testnet is already parsed.
+    if (GetBoolArg("-testnet"))
+    {
+        QFont boldFont = font;
+        boldFont.setPixelSize(13);
+        boldFont.setBold(true);
+        painter.setFont(boldFont);
+        painter.drawText(QRect(0, 6, right, 20), Qt::AlignRight | Qt::AlignVCenter, QString("[testnet]"));
+    }
+
+    return pixmap;
+}
 
 static void ThreadSafeMessageBox(const std::string& message, const std::string& caption, int style)
 {
@@ -133,10 +194,10 @@ int main(int argc, char *argv[])
     QApplication::setAttribute(Qt::AA_DontShowIconsInMenus);
 #endif
 #if QT_VERSION >= 0x050500
-    // Because of the POODLE attack it is recommended to disable SSLv3 (https://disablessl3.com/),
-    // so set SSL protocols to TLS1.0+.
+    // Disable SSLv3 (the POODLE attack). SecureProtocols is TLS 1.0 and later
+    // on Qt 5, and the protocols Qt still considers secure on Qt 6.
     QSslConfiguration sslconf = QSslConfiguration::defaultConfiguration();
-    sslconf.setProtocol(QSsl::TlsV1_0OrLater);
+    sslconf.setProtocol(QSsl::SecureProtocols);
     QSslConfiguration::setDefaultConfiguration(sslconf);
 #endif
 
@@ -212,7 +273,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    QSplashScreen splash(QPixmap(":/images/splash"), 0);
+    QSplashScreen splash(CreateSplashPixmap(), 0);
     if (GetBoolArg("-splash", true) && !GetBoolArg("-min"))
     {
         splash.show();

@@ -6,7 +6,6 @@
 #include "db.h"
 #include "net.h"
 #include "init.h"
-#include "strlcpy.h"
 #include "addrman.h"
 #include "ui_interface.h"
 
@@ -891,7 +890,7 @@ void ThreadSocketHandler2(void* parg)
 
                     if (nPos > ReceiveBufferSize()) {
                         if (!pnode->fDisconnect)
-                            printf("socket recv flood control disconnect (%"PRIszu" bytes)\n", vRecv.size());
+                            printf("socket recv flood control disconnect (%" PRIszu " bytes)\n", vRecv.size());
                         pnode->CloseSocketDisconnect();
                     }
                     else {
@@ -1155,17 +1154,14 @@ void MapPort()
 
 // DNS seeds
 static const char *strMainNetDNSSeed[] = {
-    "seed.m-core.org",
-    "seed.m-chain.info",
+    "seed.m-chain.org",
     "seed.magi.filoozom.com",
-    "seed.systms.org"
+    "magi-seed.checkbug.com"
 };
 
 static const char *strTestNetDNSSeed[] = {
-    "test-seed.m-core.org",
-    "test-seed.m-chain.info",
-    "test-seed.magi.filoozom.com",
-    "test-seed.systms.org"
+    "test-seed.m-chain.org",
+    "test-magi-seed.checkbug.com"
 };
 
 void ThreadDNSAddressSeed(void* parg)
@@ -1225,7 +1221,7 @@ void ThreadDNSAddressSeed2(void* parg)
 }
 
 unsigned int pnSeed[] = {
-    0xD7E18068, 0x49FB232D
+    0xF2EF8068, 0xA507932D, 0x5683625F
 };
 
 
@@ -1236,7 +1232,7 @@ void DumpAddresses()
     CAddrDB adb;
     adb.Write(addrman);
 
-    printf("Flushed %d addresses to peers.dat  %"PRI64d"ms\n",
+    printf("Flushed %d addresses to peers.dat  %" PRI64d "ms\n",
            addrman.size(), GetTimeMillis() - nStart);
 }
 

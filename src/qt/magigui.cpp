@@ -93,7 +93,7 @@ BitcoinGUI::BitcoinGUI(QWidget *parent):
     spinnerFrame(0)
 {
     restoreWindowGeometry();
-    setWindowTitle(tr("Coin Magi") + " - " + tr("Wallet"));
+    setWindowTitle(tr("Magi Core"));
     setStyle(QStyleFactory::create("cleanlooks"));
 #ifndef Q_OS_MAC
     qApp->setWindowIcon(QIcon(":icons/magi"));
@@ -349,7 +349,7 @@ void BitcoinGUI::createActions()
     quitAction->setShortcut(QKeySequence(Qt::CTRL + Qt::Key_Q));
     quitAction->setMenuRole(QAction::QuitRole);
 
-    aboutAction = new QAction(QIcon(":/icons/about"), tr("Coin &Magi"), this);
+    aboutAction = new QAction(QIcon(":/icons/about"), tr("&Magi Core"), this);
     aboutAction->setToolTip(tr("Show information about Magi"));
     aboutAction->setMenuRole(QAction::AboutRole);
     aboutmPoWAction = new QAction(QIcon(":/icons/mpow"), tr("mPo&W"), this);

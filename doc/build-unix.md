@@ -1,6 +1,6 @@
 Copyright (c) 2009-2012 Bitcoin Developers
 
-Copyright (c) 2014-2015 Magi Developers
+Copyright (c) 2014-2026 Magi Developers
 
 Distributed under the MIT/X11 software license, see the accompanying file license.txt or http://www.opensource.org/licenses/mit-license.php. This product includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/).  This product includes cryptographic software written by Eric Young (eay@cryptsoft.com) and UPnP
 software written by Thomas Bernard.
@@ -8,121 +8,104 @@ software written by Thomas Bernard.
 UNIX BUILD NOTES
 ================
 
-It is recommeded to use Berkeley DB 4.8 for building Magi wallet (see the following instructions) as well as OpenSSL 1.0.x. 
+The following steps build the Magi daemon, `magid`, and the Qt wallet, `magi-qt`, on the new system like Ubuntu 26.04. It is recommeded to use Berkeley DB 4.8 (see the following instructions).
 
-Build magid
-================
-
-To Build On i386, amd64
---------
-	cd src/
-	make -f makefile.unix                          # Headless magi
-
-To Build On armv6l
---------
-	cd src/
-	make -f makefile.unix xCPUARCH=armv6l           # Headless magi
-
-To Build On armv7l
---------
-	cd src/
-	make -f makefile.unix xCPUARCH=armv7l           # Headless magi
-
-The release is built with GCC and then "strip bitcoind" to strip the debug symbols, which reduces the executable size by about 90%.
-
-Build magi-qt
-================
-
-See readme-qt.rst for instructions on building Magi-QT. In general, the QT wallet can be built through following commands (provided dependencies are properly installed):
-	qmake magi-qt.pro
-	make
-
-To compile Berkeley DB 4.8 on your own:
+Step 1: install the packages
+----------------------------
 
 ```bash
-wget 'http://download.oracle.com/berkeley-db/db-4.8.30.NC.tar.gz'
-# Verify source
-echo '12edc0df75bf9abd7f82f821795bcee50f42cb2e5f76a6a281b85732798364ef  db-4.8.30.NC.tar.gz' | sha256sum -c
-tar -xzvf db-4.8.30.NC.tar.gz
-cd db-4.8.30.NC/build_unix
-# Build and install DB4.8 under /opt/local/db-4.8.30.NC
-../dist/configure --disable-shared --enable-cxx --disable-replication --with-pic --prefix=/opt/local/db-4.8.30.NC
-make
-sudo make install
+sudo apt install build-essential wget libssl-dev libboost-all-dev libgmp-dev zlib1g-dev \
+    qtbase5-dev qttools5-dev-tools libqrencode-dev
 ```
-Then Build Qt wallet with explicit DB paths:
 
-	qmake magi-qt.pro BDB_INCLUDE_PATH=/opt/local/db-4.8.30.NC/include BDB_LIB_PATH=/opt/local/db-4.8.30.NC/lib BDB_LIB_SUFFIX=-4.8
-	make
+Skip `qtbase5-dev`, `qttools5-dev-tools` and `libqrencode-dev` if you only want the daemon.
 
+Step 2: build Berkeley DB 4.8
+-----------------------------
 
-Dependencies for i386, amd64
-------------
+This installs Berkeley DB in `$HOME/db48`, so `make install` does not need `sudo`.
 
- Library      | Purpose           | Description
- -------------|-------------------|----------------------
- libssl       | SSL Support       | Secure communications
- libdb4.8     | Berkeley DB       | Blockchain & wallet storage
- libboost     | Boost             | C++ Library
- libminiupnpc | UPnP Support      | Optional firewall-jumping support
- libqrencode  | QRCode generation | Optional QRCode generation
- libgmp       | GMP               | Multiple precision arithmetic library
+```bash
+BDB_PREFIX="$HOME/db48"
+wget 'http://download.oracle.com/berkeley-db/db-4.8.30.NC.tar.gz'
+echo '12edc0df75bf9abd7f82f821795bcee50f42cb2e5f76a6a281b85732798364ef  db-4.8.30.NC.tar.gz' | sha256sum -c
+tar -xzf db-4.8.30.NC.tar.gz
+sed -i 's/__atomic_compare_exchange/__atomic_compare_exchange_db/g' db-4.8.30.NC/dbinc/atomic.h
+cd db-4.8.30.NC/build_unix
+CFLAGS=-std=gnu89 CXXFLAGS=-std=gnu++98 \
+    ../dist/configure --disable-shared --enable-cxx --disable-replication --with-pic --prefix="$BDB_PREFIX"
+make -j"$(nproc)"
+make install
+cd ../..
+```
 
-Dependencies for armv6l, armv7l
-------------
+Step 3: build the daemon
+------------------------
 
- Library      | Purpose           Description
- -------------|-------------------|----------------------
- libssl       | SSL Support       | Secure communications
- libdb4.8     | Berkeley DB       | Blockchain & wallet storage
- libboost     | Boost             | C++ Library
- libminiupnpc | UPnP Support      | Optional firewall-jumping support
- libqrencode  | QRCode generation | Optional QRCode generation
- libgmp       | GMP               | Multiple precision arithmetic library
+```bash
+cd magi/src
+make -f makefile.unix -j"$(nproc)" \
+    USE_UPNP=- \
+    BDB_INCLUDE_PATH="$BDB_PREFIX/include" \
+    BDB_LIB_PATH="$BDB_PREFIX/lib" \
+    BDB_LIB_SUFFIX=-4.8 \
+    BOOST_SYSTEM_LIB= \
+    magid
+strip magid
+cd ../..
+```
 
-Note that libexecinfo should be installed, if you building under *BSD systems. 
-This library provides backtrace facility.
+The daemon is in `magi/src/magid`.
 
-miniupnpc may be used for UPnP port mapping.  It can be downloaded from
-http://miniupnp.tuxfamily.org/files/.  UPnP support is compiled in and
-turned off by default.  Set USE_UPNP to a different value to control this:
+Step 4: build the Qt wallet
+---------------------------
 
-	USE_UPNP=-    No UPnP support - miniupnp not required
-	USE_UPNP=0    (the default) UPnP support turned off by default at runtime
-	USE_UPNP=1    UPnP support turned on by default at runtime
+```bash
+mkdir -p magi/build-qt
+cd magi/build-qt
+/usr/lib/qt5/bin/qmake ../magi-qt.pro \
+    USE_UPNP=- \
+    USE_QRCODE=1 \
+    BDB_INCLUDE_PATH="$BDB_PREFIX/include" \
+    BDB_LIB_PATH="$BDB_PREFIX/lib" \
+    BDB_LIB_SUFFIX=-4.8 \
+    BOOST_SYSTEM_LIB=-
+make -j"$(nproc)"
+strip magi-qt
+cd ../..
+```
 
-libqrencode may be used for QRCode image generation. It can be downloaded
-from http://fukuchi.org/works/qrencode/index.html.en, or installed via
-your package manager. Set USE_QRCODE to control this:
+The wallet is ub `magi/build-qt/magi-qt`.
 
-	USE_QRCODE=0   (the default) No QRCode support - libqrcode not required
-	USE_QRCODE=1   QRCode support enabled
+Step 5: run the magi wallet
+------------------------
 
-Dependency Build Instructions: Ubuntu & Debian (i386, amd64)
-----------------------------------------------
-See above db4.8 building if you cannot find it through apt installation. The version libgmp may change, for example, libgmp3-dev as in the latest Debian distribution, you'll need to make sure the right version to be installed. 
+Create `~/.magi/magi.conf`:
 
-	sudo apt-get install build-essential libtool autotools-dev autoconf automake
-	sudo apt-get install libssl-dev
-	sudo apt-get install libdb4.8-dev
-	sudo apt-get install libdb4.8++-dev
-	sudo apt-get install libgmp-dev
-	sudo apt-get install libminiupnpc-dev
-	sudo apt-get install libboost-all-dev
-	sudo apt-get install libprotobuf-dev libqrencode-dev
+```
+rpcuser=magirpc
+rpcpassword=<a long random password>
+```
 
-Dependency Build Instructions: Ubuntu & Debian (armv7l)
-----------------------------------------------
-See above db4.8 building if you cannot find it through apt installation. The version libgmp may change, for example, libgmp3-dev as in the latest Debian distribution, you'll need to make sure the right version to be installed. 
+Run:
 
-	sudo apt-get install build-essential
-	sudo apt-get install libssl-dev
-	sudo apt-get install libdb4.8-dev
-	sudo apt-get install libdb4.8++-dev
-	sudo apt-get install libgmp-dev
-	sudo apt-get install libminiupnpc-dev
-	sudo apt-get install libboost-all-dev
-	sudo apt-get install libprotobuf-dev libqrencode-dev
+```bash
+magi/src/magid -daemon
+magi/src/magid getinfo
+magi/src/magid stop
+magi/build-qt/magi-qt
+```
+
+Both use `~/.magi` unless you pass `-datadir=<folder>`.
+
+Other platforms
+---------------
+
+The source also builds against the libraries in old OS like Ubuntu 16.04 (GCC 5, OpenSSL 1.0.2, Boost 1.58). Older compilers need `CXXFLAGS=-std=gnu++11` passed to `make` in step 3.
+
+On aarch64 the build detects the CPU and skips the x86-only `-msse2` flag. For armv6l or armv7l, add `xCPUARCH=armv6l` or `xCPUARCH=armv7l` to the `make` commands in steps 3.
+
+On *BSD, install libexecinfo, which provides the backtrace facility.
 
 Security
 --------

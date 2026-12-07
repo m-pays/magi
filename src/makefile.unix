@@ -15,7 +15,7 @@ USE_IPV6:=1
 
 LINK:=$(CXX)
 
-DEFS=-DBOOST_SPIRIT_THREADSAFE
+DEFS=-DBOOST_SPIRIT_THREADSAFE -DBOOST_BIND_GLOBAL_PLACEHOLDERS
 
 LMODE = dynamic
 LMODE2 = dynamic
@@ -33,17 +33,24 @@ endif
 DEFS += $(addprefix -I,$(CURDIR) $(CURDIR)/hash $(CURDIR)/obj $(BOOST_INCLUDE_PATH) $(BDB_INCLUDE_PATH) $(OPENSSL_INCLUDE_PATH)) $(OPT_INCLUDE_PATHS)
 LIBS = $(addprefix -L,$(BOOST_LIB_PATH) $(BDB_LIB_PATH) $(OPENSSL_LIB_PATH))
 
-TESTDEFS = -DTEST_DATA_DIR=$(abspath test/data)
+TESTDEFS += -DTEST_DATA_DIR=$(abspath test/data)
 
 #BOOST_LIB_SUFFIX = -mt-s
+
+BOOST_SYSTEM_LIB ?= boost_system
+BOOST_SYSTEM_LINK =
+ifneq ($(strip $(BOOST_SYSTEM_LIB)),)
+BOOST_SYSTEM_LINK = -l $(BOOST_SYSTEM_LIB)$(BOOST_LIB_SUFFIX)
+endif
 
 # for boost 1.37, add -mt to the boost libraries
 LIBS += \
  -Wl,-B$(LMODE) \
-   -l boost_system$(BOOST_LIB_SUFFIX) \
+   $(BOOST_SYSTEM_LINK) \
    -l boost_filesystem$(BOOST_LIB_SUFFIX) \
    -l boost_program_options$(BOOST_LIB_SUFFIX) \
    -l boost_thread$(BOOST_LIB_SUFFIX) \
+   -l boost_chrono$(BOOST_LIB_SUFFIX) \
    -l db_cxx$(BDB_LIB_SUFFIX) \
    -l ssl \
    -l gmp \
@@ -109,10 +116,13 @@ DEBUGFLAGS=-g
 xCXXFLAGS=-O2 -pthread -Wall -Wextra -Wformat -Wformat-security -Wno-unused-parameter \
     $(DEBUGFLAGS) $(DEFS) $(HARDENING) $(CXXFLAGS)
 
-# If we have an ARM device, we can't use SSE2 instructions, so don't try to use them
-# xCPUARCH is passed in as a define (xCPUARCH=armv7l, xCPUARCH=armv6l)
+# If we have an ARM device, we can't use SSE2 instructions, so don't try to use them.
+# xCPUARCH defaults to this machine. Pass xCPUARCH=armv7l or xCPUARCH=armv6l to
+# build for 32-bit ARM. aarch64 is detected and skips SSE2 on its own.
+xCPUARCH ?= $(shell uname -m)
 ifeq ($(xCPUARCH),armv7l)
 else ifeq ($(xCPUARCH),armv6l)
+else ifeq ($(xCPUARCH),aarch64)
 else
     xCXXFLAGS+=-msse2
 endif

@@ -8,6 +8,7 @@
 #include "main.h"
 #include "ui_interface.h"
 
+#include <boost/bind.hpp>
 #include <QDateTime>
 #include <QTimer>
 

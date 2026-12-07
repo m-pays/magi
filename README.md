@@ -1,19 +1,19 @@
-Coin Magi
+Magi
 ====================
 
 Copyright (c) 2009-2012 The Bitcoin Core developers
 
 Copyright (c) 2012-2014 The PPCoin developers
 
-Copyright (c) 2014-2017 The Magi Core developers
+Copyright (c) 2014-2026 The Magi Core developers
 
-Coin Magi, derived from Bitcoin and PPCoin, is released under the terms of 
+Magi, derived from Bitcoin and PPCoin, is released under the terms of 
 the MIT license. See COPYING for more information or see 
 http://opensource.org/licenses/MIT.
 
 Intro
 ---------------------
-Coin Magi (XMG) is an online payment system, enabling instant payments to anyone in the world without using an intermediary. Magi coins can be minted by computational devices including personal computers and portable devices through mPoW and mPoS. Magi aims at fairness, cost effective and energy efficiency during coin minting. Magi is a hybrid PoW/PoS-based cryptocurrency that integrates two mechanisms: proof-of-work (PoW) and proof-of-stake (PoS) protocols. Magi is a CPU coin. 
+Magi (XMG) is an online payment system, enabling instant payments to anyone in the world without using an intermediary. Magi coins can be minted by computational devices including personal computers and portable devices through mPoW and mPoS. Magi aims at fairness, cost effective and energy efficiency during coin minting. Magi is a hybrid PoW/PoS-based cryptocurrency that integrates two mechanisms: proof-of-work (PoW) and proof-of-stake (PoS) protocols. Magi is a CPU coin. 
 
 Features
 ---------------------

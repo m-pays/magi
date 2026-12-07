@@ -7,6 +7,7 @@
 
 CWallet* pwalletMain;
 CClientUIInterface uiInterface;
+bool fUseFastIndex = true;
 
 extern bool fPrintToConsole;
 extern void noui_connect();

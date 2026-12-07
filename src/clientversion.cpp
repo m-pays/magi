@@ -14,7 +14,11 @@ const std::string CLIENT_NAME("m-core");
 /**
  * Client version number
  */
+#if CLIENT_VERSION_IS_RELEASE
 #define CLIENT_VERSION_SUFFIX   ""
+#else
+#define CLIENT_VERSION_SUFFIX   CLIENT_VERSION_PRERELEASE_SUFFIX
+#endif
 
 
 /**

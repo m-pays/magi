@@ -10,14 +10,14 @@
 
 using namespace std;
 
-static const string strSecret1     ("5HxWvvfubhXpYYpS3tJkw6fq9jE9j18THftkZjHHfmFiWtmAbrj");
-static const string strSecret2     ("5KC4ejrDjv152FGwP386VD1i2NYc5KkfSMyv1nGy1VGDxGHqVY3");
-static const string strSecret1C    ("Kwr371tjA9u2rFSMZjTNun2PXXP3WPZu2afRHTcta6KxEUdm1vEw");
-static const string strSecret2C    ("L3Hq7a8FEQwJkW1M2GNKDW28546Vp5miewcCzSqUD9kCAXrJdS3g");
-static const CBitcoinAddress addr1 ("1QFqqMUD55ZV3PJEJZtaKCsQmjLT6JkjvJ");
-static const CBitcoinAddress addr2 ("1F5y5E5FMc5YzdJtB9hLaUe43GDxEKXENJ");
-static const CBitcoinAddress addr1C("1NoJrossxPBKfCHuJXT4HadJrXRE9Fxiqs");
-static const CBitcoinAddress addr2C("1CRj2HyM1CXWzHAXLQtiGLyggNT9WQqsDs");
+static const string strSecret1     ("5xqQTZeYeD4MExSYBUik1WfKU1YWj5yy2TJuSj3DYsPUPGpZhfg");
+static const string strSecret2     ("5z4xBNprnRXbieu3WdY5Zd1CLery5QcBB9Q4tn2ttbPypeArroT");
+static const string strSecret1C    ("NuSeYF6ifEDnLbhidFMEqFv8WDQ6CkzSHR82UYYnPfQBs6cZhEYW");
+static const string strSecret2C    ("NztSYoLEjVG4ErGi5nGB8yus3k7YWTCFun4pBXmN2ipRo9tUeBPD");
+static const CBitcoinAddress addr1 ("9T1uXXRyGgq1Q45xnxYx1iK9MpVKHvSWsF");
+static const CBitcoinAddress addr2 ("9Hr2mQ31ZDM5MJ6cfYMiGz5ndMNpT86CxN");
+static const CBitcoinAddress addr1C("9RZNYyqe9zSr1s5dnv7Rz653Sca6QQeF4H");
+static const CBitcoinAddress addr2C("9FBniTw7Coo3LwxFpoZ5xrRRGTc1mtwaGv");
 
 
 static const string strAddressBad("1HV9Lc3sNHZxwj4Zk6fB38tEmBryq2cBiF");
@@ -142,6 +142,81 @@ BOOST_AUTO_TEST_CASE(key_test1)
         BOOST_CHECK(rkey1C.GetPubKey() == key1C.GetPubKey());
         BOOST_CHECK(rkey2C.GetPubKey() == key2C.GetPubKey());
     }
+}
+
+static bool SplitDerSignature(const vector<unsigned char>& sig, vector<unsigned char>& r, vector<unsigned char>& s)
+{
+    if (sig.size() < 8 || sig[0] != 0x30 || (sig[1] & 0x80))
+        return false;
+    size_t pos = 2;
+    if (sig[pos++] != 0x02)
+        return false;
+    size_t rlen = sig[pos++];
+    if (pos + rlen > sig.size())
+        return false;
+    r.assign(sig.begin() + pos, sig.begin() + pos + rlen);
+    pos += rlen;
+    if (pos >= sig.size() || sig[pos++] != 0x02)
+        return false;
+    size_t slen = sig[pos++];
+    if (pos + slen > sig.size())
+        return false;
+    s.assign(sig.begin() + pos, sig.begin() + pos + slen);
+    return true;
+}
+
+static vector<unsigned char> EncodeDer(const vector<unsigned char>& r, const vector<unsigned char>& s)
+{
+    vector<unsigned char> body;
+    body.push_back(0x02);
+    body.push_back(static_cast<unsigned char>(r.size()));
+    body.insert(body.end(), r.begin(), r.end());
+    body.push_back(0x02);
+    body.push_back(static_cast<unsigned char>(s.size()));
+    body.insert(body.end(), s.begin(), s.end());
+
+    vector<unsigned char> out;
+    out.push_back(0x30);
+    out.push_back(static_cast<unsigned char>(body.size()));
+    out.insert(out.end(), body.begin(), body.end());
+    return out;
+}
+
+// OpenSSL 1.0.0p and later reject these encodings. Nodes built before that accepted them.
+BOOST_AUTO_TEST_CASE(key_lax_der)
+{
+    CKey key;
+    key.MakeNewKey(false);
+
+    string strMsg = "lax der signature";
+    uint256 hashMsg = Hash(strMsg.begin(), strMsg.end());
+    vector<unsigned char> sign;
+    BOOST_CHECK(key.Sign(hashMsg, sign));
+    BOOST_CHECK(key.Verify(hashMsg, sign));
+
+    vector<unsigned char> r, s;
+    BOOST_CHECK(SplitDerSignature(sign, r, s));
+
+    vector<unsigned char> rPadded(1, 0x00);
+    rPadded.insert(rPadded.end(), r.begin(), r.end());
+    BOOST_CHECK(key.Verify(hashMsg, EncodeDer(rPadded, s)));
+
+    vector<unsigned char> body(sign.begin() + 2, sign.end());
+    vector<unsigned char> longForm;
+    longForm.push_back(0x30);
+    longForm.push_back(0x81);
+    longForm.push_back(static_cast<unsigned char>(body.size()));
+    longForm.insert(longForm.end(), body.begin(), body.end());
+    BOOST_CHECK(key.Verify(hashMsg, longForm));
+
+    vector<unsigned char> trailing = sign;
+    trailing.push_back(0x00);
+    BOOST_CHECK(key.Verify(hashMsg, trailing));
+
+    vector<unsigned char> empty;
+    BOOST_CHECK(!key.Verify(hashMsg, empty));
+    vector<unsigned char> garbage(3, 0x00);
+    BOOST_CHECK(!key.Verify(hashMsg, garbage));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
