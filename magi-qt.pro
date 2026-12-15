@@ -242,6 +242,7 @@ HEADERS += \
     src/qt/qvalidatedlineedit.h \
     src/qt/qvaluecombobox.h \
     src/qt/askpassphrasedialog.h \
+    src/qt/trafficgraphwidget.h \
     src/protocol.h \
     src/qt/notificator.h \
     src/qt/qtipcserver.h \
@@ -277,6 +278,7 @@ SOURCES += \
     src/qt/addressbookpage.cpp \
     src/qt/signverifymessagedialog.cpp \
     src/qt/editaddressdialog.cpp \
+    src/qt/trafficgraphwidget.cpp \
     src/alert.cpp \
     src/sync.cpp \
     src/util.cpp \
@@ -468,6 +470,19 @@ LIBS += -lssl -lgmp -lcrypto -ldb_cxx$$BDB_LIB_SUFFIX
 LIBS += $$OPT_LIBS
 # -lgdi32 has to happen after -lcrypto (see  #681)
 windows:LIBS += -lws2_32 -lshlwapi -lmswsock -lole32 -loleaut32 -luuid -lgdi32
+isEmpty(BOOST_SYSTEM_LIB) {
+    for(inc, $$list($$BOOST_INCLUDE_PATH /usr/include /usr/local/include /opt/homebrew/include)) {
+        exists($$inc/boost/version.hpp) {
+            BOOST_VER_CONTENT = $$cat($$inc/boost/version.hpp, lines)
+            BOOST_VER_LINE = $$find(BOOST_VER_CONTENT, "define BOOST_VERSION ")
+            BOOST_VER_PARTS = $$split(BOOST_VER_LINE, " ")
+            BOOST_VER_NUM = $$member(BOOST_VER_PARTS, 2)
+            message(Detected Boost version: $$BOOST_VER_NUM in $$inc)
+            greaterThan(BOOST_VER_NUM, 106899): BOOST_SYSTEM_LIB = -
+            break()
+        }
+    }
+}
 # qmake "BOOST_SYSTEM_LIB=-" skips it when Boost.System is header-only.
 !equals(BOOST_SYSTEM_LIB, -) {
     isEmpty(BOOST_SYSTEM_LIB): BOOST_SYSTEM_LIB = boost_system
