@@ -87,8 +87,8 @@ bool fReopenDebugLog = false;
 bool fTestNetWeightV2 = false;
 
 #ifdef QT_GUI
-const char *websiteUrl = "http://www.m-core.org/";
-const char *feedbackUrl = "http://www.m-core.org/feedback";
+const char *websiteUrl = "http://www.m-chain.org/";
+const char *feedbackUrl = "http://www.m-chain.org/feedback";
 #endif
 
 // Init OpenSSL library multithreading support
