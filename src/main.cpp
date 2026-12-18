@@ -1096,6 +1096,27 @@ int64 GetProofOfWorkReward_OPM(const CBlockIndex* pindex0)
     return (int64)rSubsidy;
 }
 
+int64 GetProofOfWorkReward_NER(const CBlockIndex* pindex0)
+{
+    int nHeight = pindex0->nHeight;
+    double M7Mv2_move = 2.85 - pow( log(nHeight) - log(75000.), 0.3 )*1.5;
+    if (M7Mv2_move < V3_M7MV2_MOVE_FLOOR) M7Mv2_move = V3_M7MV2_MOVE_FLOOR;
+    double rDiff = GetDifficultyFromBitsV2(pindex0);
+    double rDiffc = V3_KNEE_DIFF_TIMES_MOVE / M7Mv2_move;
+    double d = (rDiff < rDiffc) ? rDiff : rDiffc;
+    double rSubsidy = 50. * pow( (5.55243*(exp_n(-0.3*d/0.39*M7Mv2_move) - exp_n(-0.6*d/0.39*M7Mv2_move)))*d, 0.5)
+		    / (3.02849*exp_n(-M7Mv2_move / 0.14814) + 1.794*exp_n(-M7Mv2_move / 0.89044) + 0.74536);
+    rSubsidy *= pow( 1. + pow(rDiff/rDiffc, V3_PEAK_TO_TAIL_SHARPNESS), -V3_TAIL_DIFF_EXPONENT / V3_PEAK_TO_TAIL_SHARPNESS );
+    if (IsMaintenance(pindex0)) rSubsidy *= 0.3;
+    rSubsidy *= double(COIN);
+    if (rSubsidy > 50*COIN) { rSubsidy = 50*COIN; }
+    else if (rSubsidy < MIN_TX_FEE) { rSubsidy = MIN_TX_FEE; }
+    for(int i = 500000; i <= nHeight; i += 500000) rSubsidy *= 0.93; // yearly decline (7%)
+    int64 nSubsidy = (int64)rSubsidy;
+    if (nSubsidy < V3_REWARD_FLOOR) nSubsidy = V3_REWARD_FLOOR;
+    return nSubsidy;
+}
+
 bool IsChainInSwitch(const CBlockIndex* pindex_)
 {
     const CBlockIndex *pindex0 = pindex_;
@@ -1128,7 +1149,9 @@ int64 GetProofOfWorkRewardV2(const CBlockIndex* pindexPrev, int64 nFees, bool fL
         return nSubsidy + nFees;
     }
 
-    if (nHeight <= END_MAGI_POW_HEIGHT_V2) {    // difficulty dependent PoW-II mining
+    if (nHeight >= START_MAGI_POW_HEIGHT_V3) {
+        nSubsidy = GetProofOfWorkReward_NER(pindex0);
+    } else if (nHeight <= END_MAGI_POW_HEIGHT_V2) {    // difficulty dependent PoW-II mining
        nSubsidy = GetProofOfWorkReward_OPM(pindex0);
     } else {
         nSubsidy = MIN_TX_FEE;

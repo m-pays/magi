@@ -31,6 +31,12 @@ static const int PRM_MAGI_POW_HEIGHT = 80000;
 static const int PRM_MAGI_POW_HEIGHT_V2 = 50000; // re-cal PoW-I end block
 static const int END_MAGI_POW_HEIGHT = 500000;
 static const int END_MAGI_POW_HEIGHT_V2 = 5000000; // PoW-II aims to issue 12 mil and more than 10 years
+static const int START_MAGI_POW_HEIGHT_V3 = 5398000;
+static const double V3_TAIL_DIFF_EXPONENT = 1.3;  // reward ~ 1 / D^V3_TAIL_DIFF_EXPONENT after the knee
+static const double V3_PEAK_TO_TAIL_SHARPNESS = 5.0;  // larger values turn more sharply from peak into tail
+static const double V3_KNEE_DIFF_TIMES_MOVE = 2.0; // tail starts at difficulty V3_KNEE_DIFF_TIMES_MOVE / M7Mv2_move
+static const double V3_M7MV2_MOVE_FLOOR = 0.05;  // avoid M7Mv2_move reaching 0 near height 367,000,000
+static const int64 V3_REWARD_FLOOR = (1 * COIN) / 5;	// 0.2 XMG, applied after the yearly decline
 
 static const int BLOCK_REWARD_ADJT = 2700;
 static const int BLOCK_REWARD_ADJT_M7M_V2 = 32750;
