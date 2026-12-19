@@ -3027,6 +3027,8 @@ bool CBlock::AcceptBlock()
 
     if (IsProtocolV3(nHeight) && nVersion < 6)
         return DoS(100, error("AcceptBlock() : reject old nVersion = %d", nVersion));
+    if (nHeight >= START_MAGI_POW_HEIGHT_V3 && nVersion < 7)
+        return DoS(100, error("AcceptBlock() : reject old nVersion = %d", nVersion));
 //    else if (!IsProtocolV3(nHeight) && nVersion > 5)
 //        return DoS(100, error("AcceptBlock() : reject new nVersion = %d", nVersion));
 
