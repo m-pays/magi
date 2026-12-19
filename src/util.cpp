@@ -1397,7 +1397,8 @@ bool StringToDouble(const std::string &s, double &val)
 
 unsigned int GetClientVersion(int nClientVersion, std::string str)
 {
-    unsigned int nVersion = nClientVersion * 10, nPos;
+    unsigned int nVersion = nClientVersion * 10;
+    size_t nPos = std::string::npos;
     if (str.find("ALPHA") == 0) {
         nVersion -= 10;
         nPos = 5;
@@ -1408,9 +1409,11 @@ unsigned int GetClientVersion(int nClientVersion, std::string str)
         nVersion -= 4;
         nPos = 2;
     }
-    try {
-        nVersion += boost::lexical_cast<int>(str[nPos]);
-    } catch (const boost::bad_lexical_cast &) {
+    if (nPos < str.size()) {
+        try {
+            nVersion += boost::lexical_cast<int>(str[nPos]);
+        } catch (const boost::bad_lexical_cast &) {
+        }
     }
     return nVersion;
 }
